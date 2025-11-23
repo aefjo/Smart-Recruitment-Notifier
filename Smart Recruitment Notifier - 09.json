@@ -1,0 +1,290 @@
+{
+  "name": "Smart Recruitment Notifier - 09",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "labelIds": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -432,
+        -48
+      ],
+      "id": "49dcf017-bbb4-4787-8940-62a3408acf12",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "2lMzTZ834NnVb6iT",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d4a5b32e-b93f-440a-80fb-41e194d4343e",
+              "name": "Email Context",
+              "value": "=Sender Email Address: \n{{ $json.from.value[0].address }}\n\nEmail Subject:\n{{ $json.subject }}\n\nEmail Body:\n{{ $json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -208,
+        -48
+      ],
+      "id": "d4d05f17-400e-4043-84db-72e22fbb31bd",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        16,
+        176
+      ],
+      "id": "3a7c6b65-c049-4bc8-8ac5-afc18d4c6137",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "p9AbgftQCzESpi9r",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json['Email Context'] }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=Anda adalah pengklasifikasi perekrutan email. \nTugas Anda adalah menentukan apakah email yang masuk ada kaitannya dengan rekrutmen pekerjaan.\n\n1. Jika email berasal dari bagian SDM, perekrut, akuisisi bakat, manajer perekrutan, atau jelas-jelas berisi tentang peluang kerja, undangan wawancara, tes penilaian, penjadwalan, rekrutmen lanjutan, atau proses lamaran. maka itu adalah email yang berkaitan dengan pekerjaan.\n\n2. Jika email tersebut berupa promosi, buletin, email otomatis portal pekerjaan, konten pemasaran, pemberitahuan yang tidak terkait, iklan, atau apa pun yang tidak ditulis dengan jelas oleh HR/perekrut. maka itu adalah email Spam.\n\n\ndan berikan result nya dengan jelas jika ada, seperti : \n{nama perushaan , posisi yang aku lamar, lokasi/ link meeting, jam nya, nama yang terkait, dll yg menurut ku penting untuk aku ketahui }\n\nThink Carefully about your answer.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        80,
+        -48
+      ],
+      "id": "fe30e069-1c37-47cc-b4dd-6cf7318a319d",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Gmail Trigger').item.json.from.value[0].address }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        144,
+        176
+      ],
+      "id": "0ad8585a-d7e7-4d15-9d77-0a1f2b2d331e",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n\t\"type\": \"object\",\n\t\"properties\": {\n\t\t\"isSpam\": {\n\t\t\t\"type\": \"Boolean\"\n\t\t},\n\t\t\"reasoning\": {\n\t\t\t\"type\": \"string\"\n\t\t}\n\t}\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        272,
+        176
+      ],
+      "id": "a9b90a7f-eb19-4045-94a9-58d8aa103b70",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d7b9b93f-8633-47fd-9bc1-cc7bd941bdd7",
+              "leftValue": "={{ $json.output.isSpam }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        -48
+      ],
+      "id": "fe2db064-6fbe-4d94-924d-66312b36d6f7",
+      "name": "If"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        704,
+        -144
+      ],
+      "id": "d4c00bc0-e2e9-4ea9-b0c6-5e4a5dfe9207",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "chatId": "7801446448",
+        "text": "=🔎 Recruitment Email Detected\n\n📥 New HR Email Pushed to Your Inbox\n\n👤 Author (From):\n{{ $('Gmail Trigger').item.json.from.value[0].address }}\n\n📝 Commit Message (Subject):\n{{ $('Gmail Trigger').item.json.subject }}\n\n📄 Diff Preview:\n{{ $('Gmail Trigger').item.json.text }}\n\n🟢 Status: Classified as \"HR / Recruiter\"\n🗂 Repository: Your Career Path\n\n",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        704,
+        48
+      ],
+      "id": "c8711562-d386-4248-a0cc-4ac88122c7fb",
+      "name": "Send a text message",
+      "webhookId": "5bbae001-af13-4e05-99f0-af2989bb4161",
+      "credentials": {
+        "telegramApi": {
+          "id": "8UjQGtBxEcWyRoSM",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "d8ba09de-3558-4900-a9bb-dc60c8318077",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "84eeee32da65a7d85df8d93603f4d8641212ada127f04ddf2a19b9b88626f429"
+  },
+  "id": "BxJbEzbtKDTN0VmT",
+  "tags": []
+}
